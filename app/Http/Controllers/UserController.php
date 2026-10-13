@@ -213,6 +213,30 @@ class UserController extends Controller
             ->route('utilizadores.index')
             ->with('success', 'Utilizador eliminado com sucesso.');
     }
+    public function aprovar(User $utilizador)
+{
+    if ($utilizador->id === auth()->id()) {
+        return redirect()->route('utilizadores.index')
+            ->with('error', 'Não pode aprovar a própria conta.');
+    }
+
+    $utilizador->load('role');
+
+    if (!$utilizador->role || $utilizador->role->nome !== 'Cidadão') {
+        return redirect()->route('utilizadores.index')
+            ->with('error', 'Esta aprovação destina-se apenas a contas de Cidadão.');
+    }
+
+    if ($utilizador->ativo) {
+        return redirect()->route('utilizadores.index')
+            ->with('error', 'Esta conta já se encontra ativa.');
+    }
+
+    $utilizador->update(['ativo' => true]);
+
+    return redirect()->route('utilizadores.index')
+        ->with('success', 'Conta aprovada com sucesso. O utilizador já pode iniciar sessão.');
+}
 }
 
 

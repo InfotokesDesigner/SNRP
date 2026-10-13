@@ -201,26 +201,58 @@
 
                                 <td class="text-center">
 
-                                    @if($utilizador->ativo)
+    @if($utilizador->ativo)
 
-                                        <span class="badge bg-success">
-                                            <i class="bi bi-check-circle me-1"></i>
-                                            Ativo
-                                        </span>
+        <span class="badge bg-success">
+            <i class="bi bi-check-circle me-1"></i>
+            Ativo
+        </span>
 
-                                    @else
+    @elseif($utilizador->role && $utilizador->role->nome === 'Cidadão')
 
-                                        <span class="badge bg-danger">
-                                            <i class="bi bi-x-circle me-1"></i>
-                                            Inativo
-                                        </span>
+        <span class="badge bg-warning text-dark">
+            <i class="bi bi-hourglass-split me-1"></i>
+            Pendente
+        </span>
 
-                                    @endif
+    @else
 
-                                </td>
+        <span class="badge bg-danger">
+            <i class="bi bi-x-circle me-1"></i>
+            Inativo
+        </span>
+
+    @endif
+
+</td>
 
 
                                 <td class="text-center">
+                                    @if(
+    !$utilizador->ativo &&
+    $utilizador->role &&
+    $utilizador->role->nome === 'Cidadão' &&
+    $utilizador->id !== auth()->id()
+)
+
+    <form action="{{ route('utilizadores.aprovar', $utilizador) }}"
+          method="POST"
+          class="d-inline"
+          onsubmit="return confirm('Tem certeza que deseja aprovar esta conta?');">
+
+        @csrf
+        @method('PATCH')
+
+        <button type="submit"
+                class="btn btn-sm btn-success"
+                title="Aprovar conta">
+            <i class="bi bi-check-circle"></i>
+            Aprovar
+        </button>
+
+    </form>
+
+@endif
 
                                     {{-- VISUALIZAR --}}
                                     <a href="{{ route('utilizadores.show', $utilizador) }}"
