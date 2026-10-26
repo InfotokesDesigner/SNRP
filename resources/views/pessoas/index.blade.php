@@ -90,8 +90,8 @@
 
                         <th>Código</th>
 
+                        <th>Fotografia</th>
                         <th>Nome completo</th>
-
                         <th>BI</th>
 
                         <th>Telefone</th>
@@ -120,11 +120,33 @@
                                 </span>
                             </td>
 
-                            <td>
-                                <strong>
-                                    {{ $pessoa->nome_completo }}
-                                </strong>
-                            </td>
+                            
+<td class="text-center">
+    @if($pessoa->fotografia && \Illuminate\Support\Facades\Storage::disk('public')->exists($pessoa->fotografia))
+
+        <img
+            src="{{ asset('storage/' . $pessoa->fotografia) }}"
+            alt="Fotografia de {{ $pessoa->nome_completo }}"
+            class="rounded-circle border"
+            style="width: 45px; height: 45px; object-fit: cover;">
+
+    @else
+
+        <div
+            class="rounded-circle border bg-light text-secondary d-inline-flex align-items-center justify-content-center"
+            style="width: 45px; height: 45px;">
+
+            <i class="bi bi-person"></i>
+
+        </div>
+
+    @endif
+</td>
+
+<td>
+    <strong>{{ $pessoa->nome_completo }}</strong>
+</td>
+
 
                             <td>
                                 {{ $pessoa->bi ?? '—' }}

@@ -567,11 +567,8 @@
             </a>
 
             <nav class="nav-links" aria-label="Navegação principal">
-                <a class="nav-link" href="{{ route('consulta.publica') }}">
-                    Consulta pública
-                </a>
-
-                <a class="nav-link nav-login" href="{{ route('login') }}">
+                
+               <a class="nav-link nav-login" href="{{ route('login') }}">
                     Entrar
                 </a>
 
@@ -617,13 +614,7 @@
 
                 <div class="buttons">
 
-                    <a
-                        href="{{ route('consulta.publica') }}"
-                        class="btn btn-primary"
-                    >
-                        Consultar património
-                    </a>
-
+                    
                     <a
                         href="{{ route('login') }}"
                         class="btn btn-outline"
@@ -773,12 +764,7 @@
                     e as funcionalidades disponíveis.
                 </p>
 
-                <a
-                    href="{{ route('consulta.publica') }}"
-                    class="btn btn-primary"
-                >
-                    Aceder à consulta pública
-                </a>
+               
 
             </div>
 

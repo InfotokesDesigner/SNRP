@@ -15,7 +15,7 @@
         </h3>
     </div>
 
-    <form method="POST" action="{{ route('pessoas.store') }}">
+    <form method="POST" action="{{ route('pessoas.store') }}" enctype="multipart/form-data">
 
         @csrf
 
@@ -222,6 +222,28 @@
                             class="form-check-input"
                             id="ativo"
                             @checked(old('ativo', true))>
+                            <div class="col-md-12">
+
+    <label for="fotografia" class="form-label">
+        Fotografia da Pessoa
+    </label>
+
+    <input
+        type="file"
+        name="fotografia"
+        id="fotografia"
+        class="form-control @error('fotografia') is-invalid @enderror"
+        accept=".jpg,.jpeg,.png,.webp">
+
+    @error('fotografia')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+
+    <small class="text-muted">
+        Formatos permitidos: JPG, JPEG, PNG e WEBP. Tamanho máximo: 2 MB.
+    </small>
+
+</div>
 
                         <label class="form-check-label" for="ativo">
                             Pessoa ativa

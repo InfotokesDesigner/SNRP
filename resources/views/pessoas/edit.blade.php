@@ -15,7 +15,7 @@
         </h3>
     </div>
 
-    <form method="POST" action="{{ route('pessoas.update', $pessoa) }}">
+   <form method="POST" action="{{ route('pessoas.update', $pessoa) }}" enctype="multipart/form-data">
 
         @csrf
         @method('PUT')
@@ -204,6 +204,49 @@
                             class="form-check-input"
                             id="ativo"
                             @checked(old('ativo', $pessoa->ativo))>
+                            
+<div class="col-md-12">
+
+    <label for="fotografia" class="form-label">
+        Fotografia da Pessoa
+    </label>
+
+    @if($pessoa->fotografia && \Illuminate\Support\Facades\Storage::disk('public')->exists($pessoa->fotografia))
+        <div class="mb-3">
+            <img
+                src="{{ asset('storage/' . $pessoa->fotografia) }}"
+                alt="Fotografia de {{ $pessoa->nome_completo }}"
+                class="img-thumbnail"
+                style="width: 150px; height: 150px; object-fit: cover;">
+
+            <p class="text-muted small mt-1">
+                Fotografia atual
+            </p>
+        </div>
+    @else
+        <p class="text-muted">
+            Ainda não existe fotografia registada para esta pessoa.
+        </p>
+    @endif
+
+    <input
+        type="file"
+        name="fotografia"
+        id="fotografia"
+        class="form-control @error('fotografia') is-invalid @enderror"
+        accept=".jpg,.jpeg,.png,.webp">
+
+    @error('fotografia')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+
+    <small class="text-muted">
+        Formatos permitidos: JPG, JPEG, PNG e WEBP. Tamanho máximo: 2 MB.
+        Se não selecionares outra imagem, a fotografia atual será mantida.
+    </small>
+
+</div>
+
 
                         <label class="form-check-label" for="ativo">
                             Pessoa ativa

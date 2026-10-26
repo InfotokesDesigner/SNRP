@@ -273,28 +273,22 @@ Route::patch(
 });
 /*
 |--------------------------------------------------------------------------
-| Consulta pública de património
+| Consulta de património — acesso autenticado
 |--------------------------------------------------------------------------
 */
 
-Route::get(
-    '/consulta-patrimonio/{codigo}',
-    [PatrimonioController::class, 'consultaPublica']
-)->name('patrimonios.consulta');
+Route::middleware('auth')->group(function () {
 
+    Route::get(
+        '/consulta-patrimonio/{codigo}',
+        [PatrimonioController::class, 'consultaPublica']
+    )->name('patrimonios.consulta');
 
+    Route::get('/consulta-publica', function () {
+        return view('consulta-publica');
+    })->name('consulta.publica');
 
-
-/*
-|--------------------------------------------------------------------------
-| Página inicial da Consulta Pública
-|--------------------------------------------------------------------------
-*/
-
-Route::get('/consulta-publica', function () {
-    return view('consulta-publica');
-})->name('consulta.publica');
-
+});
 
 
 /*

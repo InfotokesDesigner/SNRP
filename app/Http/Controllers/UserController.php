@@ -3,9 +3,11 @@ namespace App\Http\Controllers;
 use App\Models\Instituicao;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\Pessoa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\DB;
 
 
 class UserController extends Controller
@@ -213,7 +215,9 @@ class UserController extends Controller
             ->route('utilizadores.index')
             ->with('success', 'Utilizador eliminado com sucesso.');
     }
-    public function aprovar(User $utilizador)
+    
+
+public function aprovar(User $utilizador)
 {
     if ($utilizador->id === auth()->id()) {
         return redirect()->route('utilizadores.index')
@@ -232,11 +236,69 @@ class UserController extends Controller
             ->with('error', 'Esta conta já se encontra ativa.');
     }
 
-    $utilizador->update(['ativo' => true]);
+    try {
+        DB::transaction(function () use ($utilizador) {
+
+            // Procurar uma Pessoa já ligada a esta conta.
+            $pessoa = Pessoa::where('user_id', $utilizador->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$pessoa) {
+
+                // Não associar automaticamente por e-mail:
+                // pode pertencer a outra pessoa ou haver ambiguidades.
+                $pessoaComMesmoEmail = Pessoa::where(
+                    'email',
+                    $utilizador->email
+                )->exists();
+
+                if ($pessoaComMesmoEmail) {
+                    throw new \RuntimeException(
+                        'Já existe uma Pessoa com este e-mail, mas sem associação confirmada. Verifique o registo antes de aprovar.'
+                    );
+                }
+
+                // Gerar o próximo código patrimonial de cidadão.
+                $ultimoCodigo = Pessoa::whereNotNull('codigo_cidadao')
+                    ->orderByDesc('id')
+                    ->value('codigo_cidadao');
+
+                $numero = $ultimoCodigo
+                    ? ((int) substr($ultimoCodigo, -6)) + 1
+                    : 1;
+
+                $codigo = 'SNRP-PES-' . str_pad(
+                    $numero,
+                    6,
+                    '0',
+                    STR_PAD_LEFT
+                );
+
+                Pessoa::create([
+                    'user_id' => $utilizador->id,
+                    'nome_completo' => $utilizador->name,
+                    'email' => $utilizador->email,
+                    'codigo_cidadao' => $codigo,
+                    'ativo' => true,
+                ]);
+            }
+
+            $utilizador->update(['ativo' => true]);
+        });
+    } catch (\RuntimeException $e) {
+        return redirect()->route('utilizadores.index')
+            ->with('error', $e->getMessage());
+    }
 
     return redirect()->route('utilizadores.index')
-        ->with('success', 'Conta aprovada com sucesso. O utilizador já pode iniciar sessão.');
+        ->with(
+            'success',
+            'Conta aprovada e Pessoa associada ou criada com sucesso.'
+        );
 }
+
+
 }
 
 

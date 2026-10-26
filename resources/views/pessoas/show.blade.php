@@ -33,76 +33,114 @@
 
             </div>
 
-            <div class="card-body">
+           
+<div class="card-body">
 
-                <div class="row g-3">
+    <div class="row g-4 align-items-start">
 
-                    <div class="col-md-6">
-                        <strong>Código do Cidadão</strong>
-                        <div>
-                            {{ $pessoa->codigo_cidadao ?? '—' }}
-                        </div>
-                    </div>
+        <div class="col-md-4 text-center">
 
-                    <div class="col-md-6">
-                        <strong>Nome completo</strong>
-                        <div>
-                            {{ $pessoa->nome_completo }}
-                        </div>
-                    </div>
+            @if($pessoa->fotografia && \Illuminate\Support\Facades\Storage::disk('public')->exists($pessoa->fotografia))
 
-                    <div class="col-md-6">
-                        <strong>BI</strong>
-                        <div>
-                            {{ $pessoa->bi ?? '—' }}
-                        </div>
-                    </div>
+                <img
+                    src="{{ asset('storage/' . $pessoa->fotografia) }}"
+                    alt="Fotografia de {{ $pessoa->nome_completo }}"
+                    class="img-thumbnail rounded"
+                    style="width: 180px; height: 200px; object-fit: cover;">
 
-                    <div class="col-md-6">
-                        <strong>NIF</strong>
-                        <div>
-                            {{ $pessoa->nif ?? '—' }}
-                        </div>
-                    </div>
+            @else
 
-                    <div class="col-md-6">
-                        <strong>Data de nascimento</strong>
-                        <div>
-                            {{ $pessoa->data_nascimento
-                                ? \Carbon\Carbon::parse($pessoa->data_nascimento)->format('d/m/Y')
-                                : '—' }}
-                        </div>
-                    </div>
+                <div
+                    class="border rounded d-flex flex-column align-items-center justify-content-center mx-auto text-secondary bg-light"
+                    style="width: 180px; height: 200px;">
 
-                    <div class="col-md-6">
-                        <strong>Sexo</strong>
-                        <div>
-                            {{ $pessoa->sexo ?? '—' }}
-                        </div>
-                    </div>
+                    <i class="bi bi-person-circle" style="font-size: 5rem;"></i>
 
-                    <div class="col-md-6">
-                        <strong>Telefone</strong>
-                        <div>
-                            {{ $pessoa->telefone ?? '—' }}
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <strong>E-mail</strong>
-                        <div>
-                            {{ $pessoa->email ?? '—' }}
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <strong>Morada</strong>
-                        <div>
-                            {{ $pessoa->morada ?? '—' }}
-                        </div>
-                    </div>
+                    <small class="mt-2">Sem fotografia</small>
 
                 </div>
+
+            @endif
+
+            <div class="mt-3">
+                <strong>{{ $pessoa->nome_completo }}</strong>
+
+                <div class="text-muted small">
+                    {{ $pessoa->codigo_cidadao ?? 'Código não atribuído' }}
+                </div>
+            </div>
+
+            <a href="{{ route('pessoas.edit', $pessoa) }}"
+               class="btn btn-outline-primary btn-sm mt-2">
+
+                <i class="bi bi-camera me-1"></i>
+                Alterar fotografia
+
+            </a>
+
+        </div>
+
+        <div class="col-md-8">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <strong>Código do Cidadão</strong>
+                    <div>{{ $pessoa->codigo_cidadao ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Nome completo</strong>
+                    <div>{{ $pessoa->nome_completo }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>BI</strong>
+                    <div>{{ $pessoa->bi ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>NIF</strong>
+                    <div>{{ $pessoa->nif ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Data de nascimento</strong>
+                    <div>
+                        {{ $pessoa->data_nascimento
+                            ? \Carbon\Carbon::parse($pessoa->data_nascimento)->format('d/m/Y')
+                            : '—' }}
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Sexo</strong>
+                    <div>{{ $pessoa->sexo ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Telefone</strong>
+                    <div>{{ $pessoa->telefone ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>E-mail</strong>
+                    <div>{{ $pessoa->email ?? '—' }}</div>
+                </div>
+
+                <div class="col-md-12">
+                    <strong>Morada</strong>
+                    <div>{{ $pessoa->morada ?? '—' }}</div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+    
 
             </div>
 
