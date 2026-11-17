@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Models;
-
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,25 +21,31 @@ class Pessoa extends Model
         'email',
         'morada',
         'fotografia',
-        'ativo'
-    ];
+        'ativo',
 
+        // Dados complementares
+        'nacionalidade',
+        'estado_civil',
+        'profissao',
+        'nome_contacto_urgencia',
+        'telefone_contacto_urgencia',
+        'conjuge_id',
+
+        // Localização
+        'municipio_naturalidade_id',
+        'municipio_residencia_id',
+    ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-
     public function patrimonios(): HasMany
     {
         return $this->hasMany(Patrimonio::class);
     }
 
-
-    /**
-     * Transferências em que a pessoa era o proprietário anterior.
-     */
     public function transferenciasComoAnterior(): HasMany
     {
         return $this->hasMany(
@@ -50,15 +54,43 @@ class Pessoa extends Model
         );
     }
 
-
-    /**
-     * Transferências em que a pessoa passou a ser o novo proprietário.
-     */
     public function transferenciasComoNovo(): HasMany
     {
         return $this->hasMany(
             TransferenciaPatrimonial::class,
             'novo_proprietario_id'
         );
+    }
+
+    /**
+     * Município de naturalidade.
+     */
+    public function municipioNaturalidade(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class, 'municipio_naturalidade_id');
+    }
+
+    /**
+     * Município de residência.
+     */
+    public function municipioResidencia(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class, 'municipio_residencia_id');
+    }
+
+    /**
+     * Cônjuge associado à pessoa.
+     */
+    public function conjuge(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class, 'conjuge_id');
+    }
+
+    /**
+     * Pessoas que indicaram esta pessoa como cônjuge.
+     */
+    public function pessoasQueMeTemComoConjuge(): HasMany
+    {
+        return $this->hasMany(Pessoa::class, 'conjuge_id');
     }
 }

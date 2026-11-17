@@ -204,6 +204,31 @@
 
                 </li>
 
+
+
+                  @if(false)
+
+                {{-- RELATÓRIOS --}}
+@can('relatorios.visualizar')
+
+<li class="nav-item">
+
+    <a href="{{ route('relatorios.index') }}"
+       class="nav-link {{ request()->routeIs('relatorios.*') ? 'active' : '' }}">
+
+        <i class="nav-icon bi bi-file-earmark-bar-graph"></i>
+
+        <p>
+            Relatórios
+        </p>
+
+    </a>
+
+</li>
+
+@endcan
+@endif
+
 {{-- AUDITORIA --}}
 @can('auditoria.visualizar')
 
