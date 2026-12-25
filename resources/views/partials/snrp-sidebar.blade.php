@@ -91,6 +91,26 @@
 
                 </li>
 
+                {{-- AGREGADOS FAMILIARES --}}
+@can('agregados_familiares.visualizar')
+
+<li class="nav-item">
+
+    <a href="{{ route('agregados-familiares.index') }}"
+       class="nav-link {{ request()->routeIs('agregados-familiares.*') ? 'active' : '' }}">
+
+        <i class="nav-icon bi bi-house-heart"></i>
+
+        <p>
+            Agregados Familiares
+        </p>
+
+    </a>
+
+</li>
+
+@endcan
+
 
                {{-- BIBLIOTECA PATRIMONIAL --}}
 <li class="nav-item">

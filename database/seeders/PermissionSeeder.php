@@ -197,6 +197,31 @@ class PermissionSeeder extends Seeder
     'modulo' => 'perfis',
     'descricao' => 'Eliminar perfis de acesso',
 ],
+       
+
+
+                    // Agregados Familiares
+            [
+                'nome' => 'agregados_familiares.visualizar',
+                'modulo' => 'agregados_familiares',
+                'descricao' => 'Visualizar agregados familiares',
+            ],
+            [
+                'nome' => 'agregados_familiares.criar',
+                'modulo' => 'agregados_familiares',
+                'descricao' => 'Criar agregados familiares',
+            ],
+            [
+                'nome' => 'agregados_familiares.editar',
+                'modulo' => 'agregados_familiares',
+                'descricao' => 'Editar agregados familiares e membros',
+            ],
+            [
+                'nome' => 'agregados_familiares.eliminar',
+                'modulo' => 'agregados_familiares',
+                'descricao' => 'Eliminar agregados familiares',
+             ],
+
         ];
 
         foreach ($permissions as $permission) {

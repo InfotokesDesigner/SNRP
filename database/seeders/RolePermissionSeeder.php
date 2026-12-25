@@ -36,6 +36,10 @@ class RolePermissionSeeder extends Seeder
                 Permission::whereIn('nome', [
                     'dashboard.visualizar',
 
+                    'agregados_familiares.visualizar',
+                    'agregados_familiares.criar',
+                    'agregados_familiares.editar',
+
                     'instituicoes.visualizar',
                     'instituicoes.criar',
                     'instituicoes.editar',
@@ -71,6 +75,7 @@ class RolePermissionSeeder extends Seeder
             $tecnico->permissions()->sync(
                 Permission::whereIn('nome', [
                     'dashboard.visualizar',
+                    'agregados_familiares.visualizar',
 
                     'pessoas.visualizar',
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\AuditoriaController;
+use App\Http\Controllers\AgregadoFamiliarController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -185,6 +186,38 @@ Route::get('/auditorias/{auditoria}', [AuditoriaController::class, 'show'])
         'pessoas',
         PessoaController::class
     );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Agregados Familiares
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/agregados-familiares', [AgregadoFamiliarController::class, 'index'])
+        ->middleware('permission:agregados_familiares.visualizar')
+        ->name('agregados-familiares.index');
+
+    Route::get('/agregados-familiares/create', [AgregadoFamiliarController::class, 'create'])
+        ->middleware('permission:agregados_familiares.criar')
+        ->name('agregados-familiares.create');
+
+    Route::post('/agregados-familiares', [AgregadoFamiliarController::class, 'store'])
+        ->middleware('permission:agregados_familiares.criar')
+        ->name('agregados-familiares.store');
+
+    Route::get('/agregados-familiares/{agregadoFamiliar}', [AgregadoFamiliarController::class, 'show'])
+        ->middleware('permission:agregados_familiares.visualizar')
+        ->name('agregados-familiares.show');
+
+    Route::get('/agregados-familiares/{agregadoFamiliar}/edit', [AgregadoFamiliarController::class, 'edit'])
+        ->middleware('permission:agregados_familiares.editar')
+        ->name('agregados-familiares.edit');
+
+    Route::put('/agregados-familiares/{agregadoFamiliar}', [AgregadoFamiliarController::class, 'update'])
+        ->middleware('permission:agregados_familiares.editar')
+        ->name('agregados-familiares.update');
+
 
 
 // BIBLIOTECA PATRIMONIAL
