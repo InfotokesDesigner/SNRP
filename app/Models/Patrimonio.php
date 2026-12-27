@@ -25,9 +25,6 @@ class Patrimonio extends Model
         'estado',
     ];
 
-    /**
-     * Define o módulo da auditoria.
-     */
     public function getAuditoriaModulo(): string
     {
         return 'patrimonios';
@@ -48,19 +45,24 @@ class Patrimonio extends Model
         return $this->belongsTo(Instituicao::class);
     }
 
-    /**
-     * Histórico de transferências deste património.
-     */
     public function transferencias(): HasMany
     {
         return $this->hasMany(TransferenciaPatrimonial::class);
     }
 
-    /**
-     * Fotografias deste património.
-     */
     public function fotografias(): HasMany
     {
         return $this->hasMany(FotografiaPatrimonio::class);
+    }
+
+    public function titularidades(): HasMany
+    {
+        return $this->hasMany(TitularidadePatrimonial::class);
+    }
+
+    public function titularidadesAtivas(): HasMany
+    {
+        return $this->hasMany(TitularidadePatrimonial::class)
+            ->where('ativo', true);
     }
 }

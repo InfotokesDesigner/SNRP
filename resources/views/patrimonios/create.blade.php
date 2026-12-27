@@ -155,50 +155,254 @@
                 </div>
 
 
-                {{-- Proprietário --}}
-                <div class="col-md-6">
+              
+{{-- Modalidade de titularidade --}}
+<div class="col-md-12">
+    <hr>
+    <h5 class="mb-3">
+        <i class="bi bi-people me-1"></i>
+        Titularidade do Património
+    </h5>
+</div>
 
-                    <label for="pessoa_id" class="form-label">
-                        Proprietário *
-                    </label>
+<div class="col-md-6">
+    <label for="tipo_titularidade" class="form-label">
+        Tipo de titularidade *
+    </label>
 
-                    <select
-                        id="pessoa_id"
-                        name="pessoa_id"
-                        class="form-select @error('pessoa_id') is-invalid @enderror"
-                        required
-                    >
+    <select
+        id="tipo_titularidade"
+        name="tipo_titularidade"
+        class="form-select"
+        required
+    >
+        <option value="individual" {{ old('tipo_titularidade', 'individual') == 'individual' ? 'selected' : '' }}>
+            Individual
+        </option>
+        <option value="partilhado" {{ old('tipo_titularidade') == 'partilhado' ? 'selected' : '' }}>
+            Partilhado
+        </option>
+        <option value="familiar" {{ old('tipo_titularidade') == 'familiar' ? 'selected' : '' }}>
+            Familiar
+        </option>
+    </select>
+</div>
 
-                        <option value="">
-                            -- Selecionar proprietário --
+{{-- Titular individual --}}
+<div class="col-md-6" id="campoIndividual">
+    <label for="pessoa_id" class="form-label">
+        Titular *
+    </label>
+
+    <select
+        id="pessoa_id"
+        name="pessoa_id"
+        class="form-select"
+    >
+        <option value="">-- Seleccionar pessoa --</option>
+
+        @foreach($pessoas as $pessoa)
+            <option
+                value="{{ $pessoa->id }}"
+                {{ old('pessoa_id') == $pessoa->id ? 'selected' : '' }}
+            >
+                {{ $pessoa->nome_completo }}
+                @if($pessoa->codigo_cidadao)
+                    — {{ $pessoa->codigo_cidadao }}
+                @endif
+            </option>
+        @endforeach
+    </select>
+</div>
+
+{{-- Titulares partilhados --}}
+<div class="col-md-12" id="campoPartilhado" style="display:none;">
+    <div class="alert alert-info">
+        Adicione os titulares e indique a percentagem de cada um.
+        A soma das percentagens deverá corresponder a 100%.
+    </div>
+
+    <div id="listaTitulares">
+        <div class="row g-2 mb-2 titular-item">
+            <div class="col-md-7">
+                <label class="form-label">Pessoa</label>
+                <select name="titulares[0][pessoa_id]" class="form-select">
+                    <option value="">-- Seleccionar pessoa --</option>
+                    @foreach($pessoas as $pessoa)
+                        <option value="{{ $pessoa->id }}">
+                            {{ $pessoa->nome_completo }}
                         </option>
+                    @endforeach
+                </select>
+            </div>
 
-                        @foreach($pessoas as $pessoa)
+            <div class="col-md-3">
+                <label class="form-label">Percentagem (%)</label>
+                <input
+                    type="number"
+                    name="titulares[0][percentagem]"
+                    class="form-control"
+                    min="0.01"
+                    max="100"
+                    step="0.01"
+                    placeholder="Ex.: 50"
+                >
+            </div>
 
-                            <option
-                                value="{{ $pessoa->id }}"
-                                {{ old('pessoa_id') == $pessoa->id ? 'selected' : '' }}
-                            >
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" class="btn btn-danger removerTitular" disabled>
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
-                                {{ $pessoa->nome_completo }}
+    <button type="button" id="adicionarTitular" class="btn btn-outline-primary btn-sm mt-2">
+        <i class="bi bi-plus-circle me-1"></i>
+        Adicionar titular
+    </button>
+</div>
 
-                                @if($pessoa->codigo_cidadao)
-                                    — {{ $pessoa->codigo_cidadao }}
-                                @endif
+{{-- Titularidade familiar --}}
+<div class="col-md-12" id="campoFamiliar" style="display:none;">
+    <label for="agregado_familiar_id" class="form-label">
+        Agregado familiar *
+    </label>
 
-                            </option>
+    <select
+        id="agregado_familiar_id"
+        name="agregado_familiar_id"
+        class="form-select"
+    >
+        <option value="">-- Seleccionar agregado --</option>
 
-                        @endforeach
+        @foreach($agregados as $agregado)
+            <option
+                value="{{ $agregado->id }}"
+                data-responsavel="{{ $agregado->responsavel->nome_completo ?? 'Não definido' }}"
+                data-membros="{{ $agregado->pessoas->pluck('nome_completo')->join(', ') }}"
+                {{ old('agregado_familiar_id') == $agregado->id ? 'selected' : '' }}
+            >
+                {{ $agregado->nome }} — {{ $agregado->codigo }}
+            </option>
+        @endforeach
+    </select>
 
-                    </select>
+    <div id="detalhesAgregado" class="alert alert-light border mt-3" style="display:none;">
+        <p class="mb-1">
+            <strong>Responsável:</strong>
+            <span id="nomeResponsavel"></span>
+        </p>
+        <p class="mb-0">
+            <strong>Membros activos:</strong>
+            <span id="nomesMembros"></span>
+        </p>
+        <small class="text-muted">
+            Os membros são apresentados como integrantes do agregado,
+            não como coproprietários individuais.
+        </small>
+    </div>
+</div>
 
-                    @error('pessoa_id')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
-                </div>
+    const tipo = document.getElementById('tipo_titularidade');
+    const individual = document.getElementById('campoIndividual');
+    const partilhado = document.getElementById('campoPartilhado');
+    const familiar = document.getElementById('campoFamiliar');
+
+    const pessoa = document.getElementById('pessoa_id');
+    const agregado = document.getElementById('agregado_familiar_id');
+
+    function actualizarModalidade() {
+        individual.style.display = 'none';
+        partilhado.style.display = 'none';
+        familiar.style.display = 'none';
+
+        pessoa.required = false;
+        pessoa.disabled = true;
+
+        agregado.required = false;
+        agregado.disabled = true;
+
+        if (tipo.value === 'individual') {
+            individual.style.display = '';
+            pessoa.disabled = false;
+            pessoa.required = true;
+        }
+
+        if (tipo.value === 'partilhado') {
+            partilhado.style.display = '';
+        }
+
+        if (tipo.value === 'familiar') {
+            familiar.style.display = '';
+            agregado.disabled = false;
+            agregado.required = true;
+        }
+    }
+
+    tipo.addEventListener('change', actualizarModalidade);
+    actualizarModalidade();
+
+    const lista = document.getElementById('listaTitulares');
+    const adicionar = document.getElementById('adicionarTitular');
+
+    function actualizarBotoes() {
+        const itens = lista.querySelectorAll('.titular-item');
+
+        itens.forEach(function (item) {
+            item.querySelector('.removerTitular').disabled = itens.length === 1;
+        });
+    }
+
+    adicionar.addEventListener('click', function () {
+        const indice = lista.querySelectorAll('.titular-item').length;
+
+        const modelo = lista.querySelector('.titular-item').cloneNode(true);
+
+        modelo.querySelectorAll('select, input').forEach(function (campo) {
+            campo.name = campo.name.replace(/\[\d+\]/, '[' + indice + ']');
+            campo.value = '';
+        });
+
+        lista.appendChild(modelo);
+        actualizarBotoes();
+    });
+
+    lista.addEventListener('click', function (event) {
+        const botao = event.target.closest('.removerTitular');
+
+        if (!botao) return;
+
+        botao.closest('.titular-item').remove();
+        actualizarBotoes();
+    });
+
+    const detalhes = document.getElementById('detalhesAgregado');
+
+    agregado.addEventListener('change', function () {
+        const opcao = agregado.options[agregado.selectedIndex];
+
+        if (!agregado.value) {
+            detalhes.style.display = 'none';
+            return;
+        }
+
+        document.getElementById('nomeResponsavel').textContent =
+            opcao.dataset.responsavel || 'Não definido';
+
+        document.getElementById('nomesMembros').textContent =
+            opcao.dataset.membros || 'Sem membros activos';
+
+        detalhes.style.display = '';
+    });
+
+    agregado.dispatchEvent(new Event('change'));
+    actualizarBotoes();
+});
+</script>
 
 
                 {{-- Instituição --}}

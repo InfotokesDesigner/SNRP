@@ -6,7 +6,10 @@ use App\Models\Patrimonio;
 use App\Models\Pessoa;
 use App\Models\Instituicao;
 use App\Models\TipoPatrimonio;
+use App\Models\AgregadoFamiliar;
+use App\Models\TitularidadePatrimonial;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class PatrimonioController extends Controller
@@ -45,33 +48,38 @@ class PatrimonioController extends Controller
     }
 
 
-    /**
-     * Formulário para cadastrar património.
-     */
-    public function create()
-    {
-        $pessoas = Pessoa::where('ativo', true)
-            ->orderBy('nome_completo')
-            ->get();
+ public function create()
+{
+    $pessoas = Pessoa::where('ativo', true)
+        ->orderBy('nome_completo')
+        ->get();
 
-        $instituicoes = Instituicao::where('ativo', true)
-            ->orderBy('nome')
-            ->get();
+    $agregados = AgregadoFamiliar::with([
+            'responsavel',
+            'pessoas'
+        ])
+        ->where('ativo', true)
+        ->orderBy('nome')
+        ->get();
 
-        $tipos = TipoPatrimonio::where('ativo', true)
-            ->orderBy('nome')
-            ->get();
+    $instituicoes = Instituicao::where('ativo', true)
+        ->orderBy('nome')
+        ->get();
 
-        return view(
-            'patrimonios.create',
-            compact(
-                'pessoas',
-                'instituicoes',
-                'tipos'
-            )
-        );
-    }
+    $tipos = TipoPatrimonio::where('ativo', true)
+        ->orderBy('nome')
+        ->get();
 
+    return view(
+        'patrimonios.create',
+        compact(
+            'pessoas',
+            'agregados',
+            'instituicoes',
+            'tipos'
+        )
+    );
+}
 
     /**
      * Guarda um novo património.
@@ -79,67 +87,113 @@ class PatrimonioController extends Controller
     /**
  * Guarda um novo património.
  */
+
 public function store(Request $request)
 {
     $validated = $request->validate([
-
-        'tipo_patrimonio_id' => [
-            'required',
-            'exists:tipo_patrimonios,id'
-        ],
-
-        'pessoa_id' => [
-            'required',
-            'exists:pessoas,id'
-        ],
-
-        'instituicao_id' => [
-            'required',
-            'exists:instituicoes,id'
-        ],
-
-        'nome' => [
-            'required',
-            'string',
-            'max:255'
-        ],
-
-        'descricao' => [
-            'nullable',
-            'string'
-        ],
-
-        'localizacao' => [
-            'nullable',
-            'string'
-        ],
-
-        'latitude' => [
-            'nullable',
-            'numeric',
-            'between:-90,90'
-        ],
-
-        'longitude' => [
-            'nullable',
-            'numeric',
-            'between:-180,180'
-        ],
-
-        'estado' => [
-            'required',
-            'in:Ativo,Transferido,Inativo'
-        ],
-
+        'tipo_patrimonio_id' => ['required', 'exists:tipo_patrimonios,id'],
+        'tipo_titularidade' => ['required', 'in:individual,partilhado,familiar'],
+        'instituicao_id' => ['required', 'exists:instituicoes,id'],
+        'nome' => ['required', 'string', 'max:255'],
+        'descricao' => ['nullable', 'string'],
+        'localizacao' => ['nullable', 'string'],
+        'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+        'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+        'estado' => ['required', 'in:Ativo,Transferido,Inativo'],
     ]);
 
+    // Validar os titulares conforme a modalidade escolhida.
+    if ($validated['tipo_titularidade'] === 'individual') {
+        $request->validate([
+            'pessoa_id' => ['required', 'exists:pessoas,id'],
+        ]);
 
-    /*
-    |--------------------------------------------------------------------------
-    | Determinar o prefixo do código
-    |--------------------------------------------------------------------------
-    */
+        $pessoa = Pessoa::where('ativo', true)
+            ->findOrFail($request->pessoa_id);
 
+        $titulares = [[
+            'pessoa_id' => $pessoa->id,
+            'agregado_familiar_id' => null,
+            'percentagem' => 100,
+            'titular_principal' => true,
+        ]];
+
+        $pessoaPrincipalId = $pessoa->id;
+    } elseif ($validated['tipo_titularidade'] === 'partilhado') {
+        $request->validate([
+            'titulares' => ['required', 'array', 'min:2'],
+            'titulares.*.pessoa_id' => [
+                'required',
+                'distinct',
+                'exists:pessoas,id',
+            ],
+            'titulares.*.percentagem' => [
+                'required',
+                'numeric',
+                'gt:0',
+                'lte:100',
+            ],
+        ]);
+
+        $titulares = [];
+        $somaPercentagens = 0;
+
+        foreach ($request->titulares as $indice => $titular) {
+            $pessoa = Pessoa::where('ativo', true)
+                ->findOrFail($titular['pessoa_id']);
+
+            $percentagem = round((float) $titular['percentagem'], 2);
+            $somaPercentagens += $percentagem;
+
+            $titulares[] = [
+                'pessoa_id' => $pessoa->id,
+                'agregado_familiar_id' => null,
+                'percentagem' => $percentagem,
+                'titular_principal' => $indice === 0,
+            ];
+        }
+
+        if (round($somaPercentagens, 2) !== 100.00) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'titulares' => 'A soma das percentagens dos titulares deve ser exactamente 100%.',
+                ]);
+        }
+
+        $pessoaPrincipalId = $titulares[0]['pessoa_id'];
+    } else {
+        $request->validate([
+            'agregado_familiar_id' => [
+                'required',
+                'exists:agregados_familiares,id',
+            ],
+        ]);
+
+        $agregado = AgregadoFamiliar::with('responsavel')
+            ->where('ativo', true)
+            ->findOrFail($request->agregado_familiar_id);
+
+        if (!$agregado->responsavel || !$agregado->responsavel->ativo) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'agregado_familiar_id' => 'O agregado familiar não possui um responsável activo.',
+                ]);
+        }
+
+        $titulares = [[
+            'pessoa_id' => null,
+            'agregado_familiar_id' => $agregado->id,
+            'percentagem' => null,
+            'titular_principal' => true,
+        ]];
+
+        // Referência de compatibilidade com o cadastro antigo.
+        $pessoaPrincipalId = $agregado->responsavel_id;
+    }
+
+    // Determinar o prefixo do código.
     $tipo = TipoPatrimonio::findOrFail(
         $validated['tipo_patrimonio_id']
     );
@@ -154,62 +208,62 @@ public function store(Request $request)
 
     $prefixo = $prefixos[$tipo->nome] ?? 'OUT';
 
+    // Gerar o próximo código dentro da transacção.
+    $patrimonio = DB::transaction(function () use (
+        $validated,
+        $prefixo,
+        $pessoaPrincipalId,
+        $titulares
+    ) {
+        $ultimoCodigo = Patrimonio::where(
+            'codigo',
+            'like',
+            'SNRP-' . $prefixo . '-%'
+        )
+            ->lockForUpdate()
+            ->orderByDesc('id')
+            ->value('codigo');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Gerar próximo código do património
-    |--------------------------------------------------------------------------
-    */
+        $numero = $ultimoCodigo
+            ? ((int) substr($ultimoCodigo, -6)) + 1
+            : 1;
 
-    $ultimoCodigo = Patrimonio::where(
-        'codigo',
-        'like',
-        'SNRP-' . $prefixo . '-%'
-    )
-    ->orderByDesc('id')
-    ->value('codigo');
+        $codigo = 'SNRP-' . $prefixo . '-' .
+            str_pad($numero, 6, '0', STR_PAD_LEFT);
 
+        $patrimonio = Patrimonio::create([
+            'codigo' => $codigo,
+            'tipo_patrimonio_id' => $validated['tipo_patrimonio_id'],
+            'pessoa_id' => $pessoaPrincipalId,
+            'instituicao_id' => $validated['instituicao_id'],
+            'nome' => $validated['nome'],
+            'descricao' => $validated['descricao'] ?? null,
+            'localizacao' => $validated['localizacao'] ?? null,
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
+            'estado' => $validated['estado'],
+        ]);
 
-    if ($ultimoCodigo) {
+        foreach ($titulares as $titular) {
+            $patrimonio->titularidades()->create([
+                ...$titular,
+                'data_inicio' => now()->toDateString(),
+                'ativo' => true,
+                'observacao' => 'Titularidade registada no cadastro inicial.',
+            ]);
+        }
 
-        $numero = (int) substr($ultimoCodigo, -6);
-
-        $novoNumero = $numero + 1;
-
-    } else {
-
-        $novoNumero = 1;
-
-    }
-
-
-    $validated['codigo'] =
-        'SNRP-' . $prefixo . '-' .
-        str_pad(
-            $novoNumero,
-            6,
-            '0',
-            STR_PAD_LEFT
-        );
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Criar património
-    |--------------------------------------------------------------------------
-    */
-
-    Patrimonio::create($validated);
-
+        return $patrimonio;
+    });
 
     return redirect()
         ->route('patrimonios.index')
         ->with(
             'success',
-            'Património cadastrado com sucesso. Código: '
-            . $validated['codigo']
+            'Património cadastrado com sucesso. Código: ' . $patrimonio->codigo
         );
 }
+
 
 
     /**

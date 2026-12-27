@@ -54,7 +54,16 @@ class Pessoa extends Model
     {
         return $this->hasMany(Patrimonio::class);
     }
+public function titularidadesPatrimoniais(): HasMany
+{
+    return $this->hasMany(TitularidadePatrimonial::class);
+}
 
+public function titularidadesAtivas(): HasMany
+{
+    return $this->hasMany(TitularidadePatrimonial::class)
+        ->where('ativo', true);
+}
     /**
      * Transferências em que foi o proprietário anterior.
      */

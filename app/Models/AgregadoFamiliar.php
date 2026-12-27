@@ -76,4 +76,15 @@ class AgregadoFamiliar extends Model
         ->withTimestamps()
         ->wherePivot('ativo', true);
     }
+
+    public function titularidadesPatrimoniais(): HasMany
+{
+    return $this->hasMany(TitularidadePatrimonial::class);
+}
+
+public function titularidadesAtivas(): HasMany
+{
+    return $this->hasMany(TitularidadePatrimonial::class)
+        ->where('ativo', true);
+}
 }
