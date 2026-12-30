@@ -132,32 +132,102 @@
             </div>
 
 
-            {{-- Proprietário --}}
-            <div class="col-md-6">
+           {{-- Titularidade Actual --}}
+@php
+    $titularidadesAtivas = $patrimonio->titularidades
+        ->where('ativo', true);
 
-                <label class="form-label text-muted">
-                    Proprietário
-                </label>
+    $titularidadeFamiliar = $titularidadesAtivas->first(
+        fn ($t) => !is_null($t->agregado_familiar_id)
+    );
 
-                <div class="fw-bold">
+    $tipoTitularidade = $titularidadeFamiliar
+        ? 'Familiar'
+        : ($titularidadesAtivas->count() > 1 ? 'Partilhada' : 'Individual');
+@endphp
 
-                    {{ $patrimonio->pessoa->nome_completo ?? '—' }}
+<div class="col-md-12">
+
+    <label class="form-label text-muted">
+        <i class="bi bi-people me-1"></i>
+        Titularidade Actual
+    </label>
+
+    <div class="border rounded p-3">
+
+        <div class="fw-bold mb-3">
+            Titularidade {{ $tipoTitularidade }}
+        </div>
+
+        @if($titularidadeFamiliar)
+
+            @php
+                $agregado = $titularidadeFamiliar->agregadoFamiliar;
+            @endphp
+
+            <div class="mb-2">
+                <span class="text-muted">Agregado familiar:</span>
+                <strong>{{ $agregado?->nome ?? 'Não informado' }}</strong>
+            </div>
+
+            <div class="mb-2">
+                <span class="text-muted">Responsável:</span>
+                <strong>{{ $agregado?->responsavel?->nome_completo ?? 'Não informado' }}</strong>
+            </div>
+
+            <div class="mt-3">
+                <strong>Membros activos:</strong>
+
+                @forelse($agregado?->membros?->where('ativo', true) ?? [] as $membro)
+                    <div class="border-top py-2">
+                        {{ $membro->pessoa?->nome_completo ?? 'Membro não identificado' }}
+                    </div>
+                @empty
+                    <div class="text-muted mt-2">
+                        Sem membros activos registados.
+                    </div>
+                @endforelse
+            </div>
+
+        @else
+
+            @forelse($titularidadesAtivas as $titularidade)
+
+                <div class="d-flex justify-content-between align-items-center border-top py-2 flex-wrap gap-2">
+
+                    <div>
+                        <strong>
+                            {{ $titularidade->pessoa?->nome_completo ?? 'Titular não identificado' }}
+                        </strong>
+
+                        @if($titularidade->titular_principal)
+                            <span class="badge text-bg-primary ms-1">
+                                Principal
+                            </span>
+                        @endif
+                    </div>
+
+                    <strong>
+                        {{ $titularidade->percentagem !== null
+                            ? number_format((float) $titularidade->percentagem, 2, ',', '.') . '%'
+                            : '—' }}
+                    </strong>
 
                 </div>
 
-                @if($patrimonio->pessoa?->codigo_cidadao)
+            @empty
 
-                    <small class="text-muted">
+                <span class="text-muted">
+                    Titularidade não registada.
+                </span>
 
-                        Código do cidadão:
-                        {{ $patrimonio->pessoa->codigo_cidadao }}
+            @endforelse
 
-                    </small>
+        @endif
 
-                @endif
+    </div>
 
-            </div>
-
+</div>
 
             {{-- Instituição --}}
             <div class="col-md-6">
@@ -392,6 +462,149 @@
             Voltar para a lista
 
         </a>
+
+    </div>
+
+</div>
+{{-- Histórico de Titularidades --}}
+<div class="card mt-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bi bi-clock-history me-1"></i>
+            Histórico de Titularidades
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        @php
+            $historicoTitularidades = $patrimonio->titularidades
+                ->sortByDesc('data_inicio');
+        @endphp
+
+        @if($historicoTitularidades->count() > 0)
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Titular</th>
+                            <th>Tipo</th>
+                            <th>Percentagem</th>
+                            <th>Data de início</th>
+                            <th>Data de fim</th>
+                            <th>Estado</th>
+                            <th>Observação</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach($historicoTitularidades as $titularidade)
+
+                            <tr>
+
+                                {{-- Titular --}}
+                                <td>
+                                    @if($titularidade->agregado_familiar_id)
+
+                                        <strong>
+                                            {{ $titularidade->agregadoFamiliar?->nome ?? 'Agregado não identificado' }}
+                                        </strong>
+
+                                        @if($titularidade->agregadoFamiliar?->responsavel)
+                                            <small class="d-block text-muted">
+                                                Responsável:
+                                                {{ $titularidade->agregadoFamiliar->responsavel->nome_completo }}
+                                            </small>
+                                        @endif
+
+                                    @else
+
+                                        <strong>
+                                            {{ $titularidade->pessoa?->nome_completo ?? 'Titular não identificado' }}
+                                        </strong>
+
+                                        @if($titularidade->pessoa?->codigo_cidadao)
+                                            <small class="d-block text-muted">
+                                                {{ $titularidade->pessoa->codigo_cidadao }}
+                                            </small>
+                                        @endif
+
+                                    @endif
+                                </td>
+
+                                {{-- Tipo --}}
+                                <td>
+                                    @if($titularidade->agregado_familiar_id)
+                                        Agregado familiar
+                                    @else
+                                        Pessoa singular
+                                    @endif
+                                </td>
+
+                                {{-- Percentagem --}}
+                                <td>
+                                    {{ $titularidade->percentagem !== null
+                                        ? number_format((float) $titularidade->percentagem, 2, ',', '.') . '%'
+                                        : '—' }}
+                                </td>
+
+                                {{-- Data de início --}}
+                                <td>
+                                    {{ $titularidade->data_inicio?->format('d/m/Y') ?? '—' }}
+                                </td>
+
+                                {{-- Data de fim --}}
+                                <td>
+                                    {{ $titularidade->data_fim?->format('d/m/Y') ?? '—' }}
+                                </td>
+
+                                {{-- Estado --}}
+                                <td>
+                                    @if($titularidade->ativo)
+                                        <span class="badge text-bg-success">
+                                            Actual
+                                        </span>
+                                    @else
+                                        <span class="badge text-bg-secondary">
+                                            Anterior
+                                        </span>
+                                    @endif
+
+                                    @if($titularidade->titular_principal)
+                                        <small class="d-block mt-1 text-muted">
+                                            Titular principal
+                                        </small>
+                                    @endif
+                                </td>
+
+                                {{-- Observação --}}
+                                <td>
+                                    {{ $titularidade->observacao ?: '—' }}
+                                </td>
+
+                            </tr>
+
+                        @endforeach
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        @else
+
+            <div class="text-center text-muted py-4">
+                <i class="bi bi-clock-history fs-1 d-block mb-2"></i>
+                Ainda não existem titularidades registadas.
+            </div>
+
+        @endif
 
     </div>
 
