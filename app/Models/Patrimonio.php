@@ -12,18 +12,20 @@ class Patrimonio extends Model
     use Auditable;
 
     protected $fillable = [
-        'codigo',
-        'tipo_patrimonio_id',
-        'pessoa_id',
-        'instituicao_id',
-        'nome',
-        'descricao',
-        'localizacao',
-        'latitude',
-        'longitude',
-        'qr_code',
-        'estado',
-    ];
+    'codigo',
+    'tipo_patrimonio_id',
+    'pessoa_id',
+    'instituicao_id',
+    'nome',
+    'descricao',
+    'forma_aquisicao',
+    'descricao_aquisicao',
+    'localizacao',
+    'latitude',
+    'longitude',
+    'qr_code',
+    'estado',
+];
 
     public function getAuditoriaModulo(): string
     {

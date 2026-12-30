@@ -96,7 +96,20 @@ public function store(Request $request)
         'instituicao_id' => ['required', 'exists:instituicoes,id'],
         'nome' => ['required', 'string', 'max:255'],
         'descricao' => ['nullable', 'string'],
-        'localizacao' => ['nullable', 'string'],
+
+'forma_aquisicao' => [
+    'required',
+    'in:Compra,Doação,Herança,Construção própria,Permuta,Outro',
+],
+
+'descricao_aquisicao' => [
+    'nullable',
+    'required_if:forma_aquisicao,Outro',
+    'string',
+    'max:1000',
+],
+
+'localizacao' => ['nullable', 'string'],
         'latitude' => ['nullable', 'numeric', 'between:-90,90'],
         'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         'estado' => ['required', 'in:Ativo,Transferido,Inativo'],
@@ -237,8 +250,10 @@ public function store(Request $request)
             'pessoa_id' => $pessoaPrincipalId,
             'instituicao_id' => $validated['instituicao_id'],
             'nome' => $validated['nome'],
-            'descricao' => $validated['descricao'] ?? null,
-            'localizacao' => $validated['localizacao'] ?? null,
+           'descricao' => $validated['descricao'] ?? null,
+'forma_aquisicao' => $validated['forma_aquisicao'],
+'descricao_aquisicao' => $validated['descricao_aquisicao'] ?? null,
+'localizacao' => $validated['localizacao'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'estado' => $validated['estado'],
@@ -296,21 +311,51 @@ public function store(Request $request)
     /**
      * Formulário de edição.
      */
+
 public function edit(Patrimonio $patrimonio)
 {
     $user = auth()->user();
 
     $ehAdministrador = (int) $user->role_id === 1;
 
-    $ehProprietario = $user->pessoa
-        && (int) $user->pessoa->id === (int) $patrimonio->pessoa_id;
+   
+$ehProprietario = false;
 
-    if (!$ehAdministrador && !$ehProprietario) {
-        abort(403, 'Você não tem autorização para editar este património.');
-    }
+if ($user->pessoa) {
+    $pessoaId = (int) $user->pessoa->id;
+
+    $ehProprietario = (int) $patrimonio->pessoa_id === $pessoaId
+        || $patrimonio->titularidadesAtivas()
+            ->where('pessoa_id', $pessoaId)
+            ->exists()
+        || $patrimonio->titularidadesAtivas()
+            ->whereHas('agregadoFamiliar', function ($query) use ($pessoaId) {
+                $query->where('responsavel_id', $pessoaId);
+            })
+            ->exists();
+}
+
+if (!$ehAdministrador && !$ehProprietario) {
+    abort(403, 'Não tem autorização para editar este património.');
+}
+
+
+    // Carregar as titularidades actualmente activas.
+    $patrimonio->load([
+        'titularidadesAtivas.pessoa',
+        'titularidadesAtivas.agregadoFamiliar',
+    ]);
 
     $pessoas = Pessoa::where('ativo', true)
         ->orderBy('nome_completo')
+        ->get();
+
+    $agregados = AgregadoFamiliar::with([
+            'responsavel',
+            'pessoas'
+        ])
+        ->where('ativo', true)
+        ->orderBy('nome')
         ->get();
 
     $instituicoes = Instituicao::where('ativo', true)
@@ -326,83 +371,323 @@ public function edit(Patrimonio $patrimonio)
         compact(
             'patrimonio',
             'pessoas',
+            'agregados',
             'instituicoes',
             'tipos'
         )
     );
 }
 
+
     /**
      * Atualiza um património.
      */
-  public function update(
-    Request $request,
-    Patrimonio $patrimonio
-) {
+  
+public function update(Request $request, Patrimonio $patrimonio)
+{
     $user = auth()->user();
 
     $ehAdministrador = (int) $user->role_id === 1;
 
-    $ehProprietario = $user->pessoa
-        && (int) $user->pessoa->id === (int) $patrimonio->pessoa_id;
+    
+$ehProprietario = false;
 
-    if (!$ehAdministrador && !$ehProprietario) {
-        abort(403, 'Você não tem autorização para alterar este património.');
-    }
+if ($user->pessoa) {
+    $pessoaId = (int) $user->pessoa->id;
 
+    $ehProprietario = (int) $patrimonio->pessoa_id === $pessoaId
+        || $patrimonio->titularidadesAtivas()
+            ->where('pessoa_id', $pessoaId)
+            ->exists()
+        || $patrimonio->titularidadesAtivas()
+            ->whereHas('agregadoFamiliar', function ($query) use ($pessoaId) {
+                $query->where('responsavel_id', $pessoaId);
+            })
+            ->exists();
+}
+
+if (!$ehAdministrador && !$ehProprietario) {
+    abort(403, 'Não tem autorização para alterar este património.');
+}
+
+
+    // 1. Validar os dados gerais.
     $validated = $request->validate([
         'codigo' => [
             'required',
             'string',
             'max:50',
-            'unique:patrimonios,codigo,' . $patrimonio->id
+            'unique:patrimonios,codigo,' . $patrimonio->id,
         ],
         'tipo_patrimonio_id' => [
             'required',
-            'exists:tipo_patrimonios,id'
+            'exists:tipo_patrimonios,id',
+        ],
+        'tipo_titularidade' => [
+            'required',
+            'in:individual,partilhado,familiar',
         ],
         'instituicao_id' => [
             'required',
-            'exists:instituicoes,id'
+            'exists:instituicoes,id',
         ],
         'nome' => [
             'required',
             'string',
-            'max:255'
+            'max:255',
         ],
         'descricao' => [
             'nullable',
-            'string'
+            'string',
         ],
+        
+'forma_aquisicao' => [
+    'nullable',
+    'in:Compra,Doação,Herança,Construção própria,Permuta,Outro',
+],
+'descricao_aquisicao' => [
+    'nullable',
+    'required_if:forma_aquisicao,Outro',
+    'string',
+    'max:1000',
+],
+
         'localizacao' => [
             'nullable',
-            'string'
+            'string',
         ],
         'latitude' => [
             'nullable',
             'numeric',
-            'between:-90,90'
+            'between:-90,90',
         ],
         'longitude' => [
             'nullable',
             'numeric',
-            'between:-180,180'
+            'between:-180,180',
         ],
         'estado' => [
             'required',
-            'in:Ativo,Transferido,Inativo'
+            'in:Ativo,Transferido,Inativo',
         ],
     ]);
 
-    $patrimonio->update($validated);
+    // 2. Preparar os novos titulares.
+    $titulares = [];
+    $pessoaPrincipalId = null;
+
+    if ($validated['tipo_titularidade'] === 'individual') {
+
+        $request->validate([
+            'pessoa_id' => [
+                'required',
+                'exists:pessoas,id',
+            ],
+        ]);
+
+        $pessoa = Pessoa::where('ativo', true)
+            ->findOrFail($request->pessoa_id);
+
+        $titulares[] = [
+            'pessoa_id' => $pessoa->id,
+            'agregado_familiar_id' => null,
+            'percentagem' => 100,
+            'titular_principal' => true,
+        ];
+
+        $pessoaPrincipalId = $pessoa->id;
+
+    } elseif ($validated['tipo_titularidade'] === 'partilhado') {
+
+        $request->validate([
+            'titulares' => [
+                'required',
+                'array',
+                'min:2',
+            ],
+            'titulares.*.pessoa_id' => [
+                'required',
+                'distinct',
+                'exists:pessoas,id',
+            ],
+            'titulares.*.percentagem' => [
+                'required',
+                'numeric',
+                'gt:0',
+                'lte:100',
+            ],
+        ]);
+
+        $somaPercentagens = 0;
+
+        foreach ($request->titulares as $indice => $titular) {
+
+            $pessoa = Pessoa::where('ativo', true)
+                ->findOrFail($titular['pessoa_id']);
+
+            $percentagem = round(
+                (float) $titular['percentagem'],
+                2
+            );
+
+            $somaPercentagens += $percentagem;
+
+            $titulares[] = [
+                'pessoa_id' => $pessoa->id,
+                'agregado_familiar_id' => null,
+                'percentagem' => $percentagem,
+                'titular_principal' => $indice === 0,
+            ];
+        }
+
+        if (round($somaPercentagens, 2) !== 100.00) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'titulares' => 'A soma das percentagens deve ser exactamente 100%.',
+                ]);
+        }
+
+        $pessoaPrincipalId = $titulares[0]['pessoa_id'];
+
+    } else {
+
+        $request->validate([
+            'agregado_familiar_id' => [
+                'required',
+                'exists:agregados_familiares,id',
+            ],
+        ]);
+
+        $agregado = AgregadoFamiliar::with('responsavel')
+            ->where('ativo', true)
+            ->findOrFail($request->agregado_familiar_id);
+
+        if (!$agregado->responsavel || !$agregado->responsavel->ativo) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'agregado_familiar_id' => 'O agregado familiar não possui um responsável activo.',
+                ]);
+        }
+
+        $titulares[] = [
+            'pessoa_id' => null,
+            'agregado_familiar_id' => $agregado->id,
+            'percentagem' => null,
+            'titular_principal' => true,
+        ];
+
+        // Referência de compatibilidade com o cadastro antigo.
+        $pessoaPrincipalId = $agregado->responsavel_id;
+    }
+
+    // 3. Actualizar o património e o histórico numa transacção.
+    DB::transaction(function () use (
+        $patrimonio,
+        $validated,
+        $titulares,
+        $pessoaPrincipalId
+    ) {
+
+        $patrimonio->update([
+            'codigo' => $validated['codigo'],
+            'tipo_patrimonio_id' => $validated['tipo_patrimonio_id'],
+            'pessoa_id' => $pessoaPrincipalId,
+            'instituicao_id' => $validated['instituicao_id'],
+            'nome' => $validated['nome'],
+            'descricao' => $validated['descricao'] ?? null,
+            
+'forma_aquisicao' => $validated['forma_aquisicao']
+    ?? $patrimonio->forma_aquisicao,
+
+'descricao_aquisicao' =>
+    ($validated['forma_aquisicao'] ?? null) === null
+        ? $patrimonio->descricao_aquisicao
+        : (
+            $validated['forma_aquisicao'] === 'Outro'
+                ? ($validated['descricao_aquisicao'] ?? null)
+                : null
+        ),
+
+            'localizacao' => $validated['localizacao'] ?? null,
+            'latitude' => $validated['latitude'] ?? null,
+            'longitude' => $validated['longitude'] ?? null,
+            'estado' => $validated['estado'],
+        ]);
+
+        // Comparar os titulares actuais com os novos.
+$normalizarTitulares = function ($lista) {
+
+    return collect($lista)
+        ->map(function ($titular) {
+
+            return [
+                'pessoa_id' => $titular['pessoa_id'] !== null
+                    ? (int) $titular['pessoa_id']
+                    : null,
+
+                'agregado_familiar_id' => $titular['agregado_familiar_id'] !== null
+                    ? (int) $titular['agregado_familiar_id']
+                    : null,
+
+                'percentagem' => $titular['percentagem'] !== null
+                    ? number_format((float) $titular['percentagem'], 2, '.', '')
+                    : null,
+
+                'titular_principal' => (bool) $titular['titular_principal'],
+            ];
+        })
+        ->sortBy(fn ($item) => json_encode($item))
+        ->values()
+        ->all();
+};
+
+// Obter titularidades activas antes de qualquer alteração.
+$atuais = $patrimonio->titularidadesAtivas()
+    ->get()
+    ->map(fn ($titular) => [
+        'pessoa_id' => $titular->pessoa_id,
+        'agregado_familiar_id' => $titular->agregado_familiar_id,
+        'percentagem' => $titular->percentagem,
+        'titular_principal' => $titular->titular_principal,
+    ])
+    ->all();
+
+$atuaisNormalizados = $normalizarTitulares($atuais);
+$novosNormalizados = $normalizarTitulares($titulares);
+
+// Só actualizar o histórico se existir uma alteração real.
+if ($atuaisNormalizados !== $novosNormalizados) {
+
+    // Encerrar titulares anteriores sem eliminar o histórico.
+    $patrimonio->titularidadesAtivas()->update([
+        'ativo' => false,
+        'data_fim' => now()->toDateString(),
+    ]);
+
+    // Registar os novos titulares.
+    foreach ($titulares as $titular) {
+
+        $patrimonio->titularidades()->create([
+            ...$titular,
+            'data_inicio' => now()->toDateString(),
+            'data_fim' => null,
+            'ativo' => true,
+            'observacao' => 'Titularidade alterada através da edição do património.',
+        ]);
+    }
+}
+    });
 
     return redirect()
         ->route('patrimonios.index')
         ->with(
             'success',
-            'Património atualizado com sucesso.'
+            'Património e titularidade actualizados com sucesso.'
         );
 }
+
 /**
  * Consulta pública de um património através do código.
  */

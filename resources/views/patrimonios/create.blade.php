@@ -49,6 +49,18 @@
 
             <div class="row g-3">
 
+
+                <div class="col-12">
+    <div class="d-flex align-items-center gap-2 mb-2 mt-2">
+        <i class="bi bi-card-list text-primary fs-5"></i>
+        <h5 class="mb-0 fw-bold text-primary">1. Identificação do Património</h5>
+    </div>
+    <p class="text-muted small mb-2">
+        Introduza os dados principais para identificar e classificar o património.
+    </p>
+    <hr class="mt-1">
+</div>
+
              {{-- Tipo --}}
                 <div class="col-md-4">
 
@@ -157,12 +169,20 @@
 
               
 {{-- Modalidade de titularidade --}}
-<div class="col-md-12">
-    <hr>
-    <h5 class="mb-3">
-        <i class="bi bi-people me-1"></i>
-        Titularidade do Património
-    </h5>
+<div class="col-12 mt-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-people-fill text-primary fs-5"></i>
+        <h5 class="mb-0 fw-bold text-primary">
+            2. Titularidade do Património
+        </h5>
+    </div>
+
+    <p class="text-muted small mb-2">
+        Defina quem é o proprietário legal do património.
+        Pode ser uma pessoa, várias pessoas ou um agregado familiar.
+    </p>
+
+    <hr class="mt-1">
 </div>
 
 <div class="col-md-6">
@@ -349,6 +369,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const lista = document.getElementById('listaTitulares');
     const adicionar = document.getElementById('adicionarTitular');
 
+    let proximoIndice = lista.querySelectorAll('.titular-item').length;
+
     function actualizarBotoes() {
         const itens = lista.querySelectorAll('.titular-item');
 
@@ -358,7 +380,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     adicionar.addEventListener('click', function () {
-        const indice = lista.querySelectorAll('.titular-item').length;
+       const indice = proximoIndice++;
 
         const modelo = lista.querySelector('.titular-item').cloneNode(true);
 
@@ -403,6 +425,23 @@ document.addEventListener('DOMContentLoaded', function () {
     actualizarBotoes();
 });
 </script>
+
+
+{{-- Secção: Instituição e localização --}}
+<div class="col-12 mt-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-geo-alt-fill text-primary fs-5"></i>
+        <h5 class="mb-0 fw-bold text-primary">
+            3. Enquadramento Institucional e Geográfico
+        </h5>
+    </div>
+
+    <p class="text-muted small mb-2">
+        Identifique a instituição responsável e indique onde se encontra o património.
+    </p>
+
+    <hr class="mt-1">
+</div>
 
 
                 {{-- Instituição --}}
@@ -525,7 +564,21 @@ document.addEventListener('DOMContentLoaded', function () {
                     @enderror
 
                 </div>
+{{-- Secção: Descrição --}}
+<div class="col-12 mt-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-file-earmark-text-fill text-primary fs-5"></i>
+        <h5 class="mb-0 fw-bold text-primary">
+            4. Descrição e Caracterização
+        </h5>
+    </div>
 
+    <p class="text-muted small mb-2">
+        Acrescente informações complementares que ajudem a caracterizar o património.
+    </p>
+
+    <hr class="mt-1">
+</div>
 
                 {{-- Descrição --}}
                 <div class="col-md-12">
@@ -550,10 +603,91 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 </div>
 
+                {{-- Secção: Forma de Aquisição --}}
+<div class="col-12 mt-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-cart-check-fill text-primary fs-5"></i>
+        <h5 class="mb-0 fw-bold text-primary">
+            5. Forma de Aquisição
+        </h5>
+    </div>
+
+    <p class="text-muted small mb-2">
+        Indique como o património foi adquirido.
+    </p>
+
+    <hr class="mt-1">
+</div>
+
+<div class="col-md-6">
+    <label for="forma_aquisicao" class="form-label">
+        Forma de aquisição *
+    </label>
+
+    <select
+        id="forma_aquisicao"
+        name="forma_aquisicao"
+        class="form-select @error('forma_aquisicao') is-invalid @enderror"
+        required
+    >
+        <option value="">-- Seleccionar forma de aquisição --</option>
+
+        @foreach(['Compra', 'Doação', 'Herança', 'Construção própria', 'Permuta', 'Outro'] as $forma)
+            <option value="{{ $forma }}"
+                {{ old('forma_aquisicao') == $forma ? 'selected' : '' }}>
+                {{ $forma }}
+            </option>
+        @endforeach
+    </select>
+
+    @error('forma_aquisicao')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="col-md-6" id="campoDescricaoAquisicao" style="display:none;">
+    <label for="descricao_aquisicao" class="form-label">
+        Descreva a forma de aquisição *
+    </label>
+
+    <textarea
+        id="descricao_aquisicao"
+        name="descricao_aquisicao"
+        rows="2"
+        maxlength="1000"
+        class="form-control @error('descricao_aquisicao') is-invalid @enderror"
+        placeholder="Explique como o património foi adquirido..."
+    >{{ old('descricao_aquisicao') }}</textarea>
+
+    @error('descricao_aquisicao')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
             </div>
 
         </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const forma = document.getElementById('forma_aquisicao');
+    const campo = document.getElementById('campoDescricaoAquisicao');
+    const descricao = document.getElementById('descricao_aquisicao');
 
+    function actualizarDescricaoAquisicao() {
+        const outro = forma.value === 'Outro';
+
+        campo.style.display = outro ? '' : 'none';
+        descricao.required = outro;
+
+        if (!outro) {
+            descricao.value = '';
+        }
+    }
+
+    forma.addEventListener('change', actualizarDescricaoAquisicao);
+    actualizarDescricaoAquisicao();
+});
+</script>
 
         {{-- Botões --}}
         <div class="card-footer d-flex justify-content-between">
@@ -586,5 +720,100 @@ document.addEventListener('DOMContentLoaded', function () {
     </form>
 
 </div>
+
+
+<style>
+    .card {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(30, 58, 95, .08);
+        overflow: hidden;
+    }
+
+    .card-header {
+        background: #fff;
+        border-bottom: 1px solid #e8edf4;
+        padding: 20px 24px;
+    }
+
+    .card-header .card-title {
+        color: #17365d;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    .card-body {
+        padding: 28px;
+        background: #fff;
+    }
+
+    .form-label {
+        color: #34445a;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 43px;
+        border: 1px solid #dce3ec;
+        border-radius: 7px;
+        color: #26374a;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #3975b9;
+        box-shadow: 0 0 0 .2rem rgba(57, 117, 185, .12);
+    }
+
+    textarea.form-control {
+        min-height: auto;
+    }
+
+    #campoPartilhado,
+    #campoFamiliar {
+        padding: 20px;
+        background: #f8fafd;
+        border: 1px solid #e4eaf2;
+        border-radius: 10px;
+    }
+
+    #campoPartilhado .alert {
+        border-radius: 8px;
+    }
+
+    #detalhesAgregado {
+        border-radius: 8px;
+    }
+
+    .card-footer {
+        background: #f8fafd;
+        border-top: 1px solid #e8edf4;
+        padding: 18px 24px;
+    }
+
+    .card-footer .btn {
+        min-width: 145px;
+        border-radius: 7px;
+        font-weight: 600;
+        padding: 10px 16px;
+    }
+
+    @media (max-width: 768px) {
+        .card-body {
+            padding: 18px;
+        }
+
+        .card-footer {
+            padding: 15px;
+            gap: 10px;
+        }
+
+        .card-footer .btn {
+            min-width: 0;
+        }
+    }
+</style>
 
 @endsection
