@@ -213,35 +213,112 @@
             </div>
 
 
-            {{-- Coordenadas --}}
-            <div class="col-md-6">
+           {{-- Coordenadas e Mapa Geográfico --}}
+<div class="col-md-6">
 
-                <label class="form-label text-muted">
-                    Latitude
-                </label>
+    <label class="form-label text-muted">
+        Latitude
+    </label>
 
-                <div>
+    <div>
+        {{ $patrimonio->latitude ?? '—' }}
+    </div>
 
-                    {{ $patrimonio->latitude ?? '—' }}
+</div>
 
-                </div>
+<div class="col-md-6">
 
-            </div>
+    <label class="form-label text-muted">
+        Longitude
+    </label>
 
+    <div>
+        {{ $patrimonio->longitude ?? '—' }}
+    </div>
 
-            <div class="col-md-6">
+</div>
 
-                <label class="form-label text-muted">
-                    Longitude
-                </label>
+<div class="col-md-12">
 
-                <div>
+    <label class="form-label text-muted">
+        <i class="bi bi-map me-1"></i>
+        Localização no mapa
+    </label>
 
-                    {{ $patrimonio->longitude ?? '—' }}
+    @if(
+        is_numeric($patrimonio->latitude) &&
+        is_numeric($patrimonio->longitude) &&
+        $patrimonio->latitude >= -90 &&
+        $patrimonio->latitude <= 90 &&
+        $patrimonio->longitude >= -180 &&
+        $patrimonio->longitude <= 180
+    )
 
-                </div>
+        <div id="mapa-patrimonio"
+             class="border rounded"
+             style="height: 380px; width: 100%; z-index: 1;">
+        </div>
 
-            </div>
+        <div class="mt-2">
+            <a href="https://www.google.com/maps?q={{ $patrimonio->latitude }},{{ $patrimonio->longitude }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn btn-sm btn-outline-primary">
+
+                <i class="bi bi-google me-1"></i>
+                Abrir no Google Maps
+
+            </a>
+        </div>
+
+    @else
+
+        <div class="alert alert-light border mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            Localização geográfica não registada.
+        </div>
+
+    @endif
+
+</div>
+
+@if(
+    is_numeric($patrimonio->latitude) &&
+    is_numeric($patrimonio->longitude) &&
+    $patrimonio->latitude >= -90 &&
+    $patrimonio->latitude <= 90 &&
+    $patrimonio->longitude >= -180 &&
+    $patrimonio->longitude <= 180
+)
+
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+
+                const latitude = {{ (float) $patrimonio->latitude }};
+                const longitude = {{ (float) $patrimonio->longitude }};
+
+                const mapa = L.map('mapa-patrimonio').setView(
+                    [latitude, longitude],
+                    16
+                );
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors',
+                    maxZoom: 19
+                }).addTo(mapa);
+
+                L.marker([latitude, longitude])
+                    .addTo(mapa)
+                    .bindPopup(@json($patrimonio->nome))
+                    .openPopup();
+
+            });
+        </script>
+    @endpush
+
+@endif
+
 
 
             {{-- Descrição --}}

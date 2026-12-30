@@ -244,6 +244,81 @@
 
             </div>
 
+{{-- Titularidade do Património --}}
+@php
+    $titularidadesAtivas = $patrimonio->titularidades;
+    $titularidadePrincipal = $titularidadesAtivas->firstWhere('titular_principal', true)
+        ?? $titularidadesAtivas->first();
+
+    $titularidadeFamiliar = $titularidadesAtivas->firstWhere('agregado_familiar_id', '!=', null);
+
+    $tipoTitularidade = $titularidadeFamiliar
+        ? 'Familiar'
+        : ($titularidadesAtivas->count() > 1 ? 'Partilhada' : 'Individual');
+@endphp
+
+<div class="col-12">
+    <div class="border rounded p-3 h-100">
+        <small class="text-muted d-block mb-2">
+            <i class="bi bi-people me-1"></i>
+            Titularidade do Património
+        </small>
+
+        <strong class="d-block mb-2">
+            Titularidade {{ $tipoTitularidade }}
+        </strong>
+
+        @if($tipoTitularidade === 'Familiar')
+            <div>
+                Agregado familiar:
+                <strong>
+                    {{ $titularidadeFamiliar->agregadoFamiliar->nome ?? 'Não informado' }}
+                </strong>
+            </div>
+
+        @else
+            @forelse($titularidadesAtivas as $titularidade)
+                <div class="d-flex justify-content-between align-items-center border-top py-2">
+                    <span>
+                        {{ $titularidade->pessoa->nome_completo ?? 'Titular não identificado' }}
+
+                        @if($titularidade->titular_principal)
+                            <span class="badge text-bg-primary ms-1">Principal</span>
+                        @endif
+                    </span>
+
+                    @if($titularidade->percentagem !== null)
+                        <strong>{{ number_format((float) $titularidade->percentagem, 2, ',', '.') }}%</strong>
+                    @endif
+                </div>
+            @empty
+                <span class="text-muted">Titularidade não registada.</span>
+            @endforelse
+        @endif
+    </div>
+</div>
+
+
+{{-- Forma de Aquisição --}}
+<div class="col-12">
+    <div class="border rounded p-3 h-100">
+        <small class="text-muted d-block mb-2">
+            <i class="bi bi-file-earmark-text me-1"></i>
+            Forma de Aquisição
+        </small>
+
+        <strong>
+            {{ $patrimonio->forma_aquisicao ?? 'Não registada' }}
+        </strong>
+
+        @if($patrimonio->forma_aquisicao === 'Outro' && $patrimonio->descricao_aquisicao)
+            <p class="mb-0 mt-2">
+                {{ $patrimonio->descricao_aquisicao }}
+            </p>
+        @endif
+    </div>
+</div>
+
 
             {{-- Localização --}}
             <div class="col-12">
@@ -339,35 +414,7 @@
 
 @endif
 
-{{-- Mapa de localização --}}
-@if($patrimonio->latitude !== null && $patrimonio->longitude !== null)
-
-    <div class="col-12">
-
-        <div class="border rounded overflow-hidden">
-
-            <div class="p-3 bg-light border-bottom">
-
-                <h5 class="mb-0">
-                    <i class="bi bi-map me-1"></i>
-                    Localização no mapa
-                </h5>
-
-            </div>
-
-            <div
-                id="mapa-patrimonio"
-                style="height: 400px; width: 100%;"
-            ></div>
-
-        </div>
-
-    </div>
-
-@endif
-
-
-            {{-- Descrição --}}
+{{-- Descrição --}}
             <div class="col-12">
 
                 <div class="border rounded p-3 bg-light">

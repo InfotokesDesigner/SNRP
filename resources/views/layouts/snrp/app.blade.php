@@ -65,7 +65,7 @@
     @include('partials.snrp-footer')
 
 </div>
-
+@stack('scripts')
 </body>
 
 </html>

@@ -762,65 +762,132 @@
                 </tr>
 
             </table>
+{{-- TITULARIDADE DO PATRIMONIO --}}
+@php
+    $titularidadesAtivas = $patrimonio->titularidades;
 
+    $titularidadeFamiliar = $titularidadesAtivas->first(
+        fn ($t) => !is_null($t->agregado_familiar_id)
+    );
 
-            {{-- PROPRIETÁRIO --}}
-            <div class="section-title">
-                Proprietário Atual
+    $ehFamiliar = $titularidadeFamiliar !== null;
+    $ehPartilhada = !$ehFamiliar && $titularidadesAtivas->count() > 1;
+
+    $tipoTitularidade = $ehFamiliar
+        ? 'Familiar'
+        : ($ehPartilhada ? 'Partilhada' : 'Individual');
+@endphp
+
+<div class="section-title">
+    Titularidade do Património
+</div>
+
+<div class="owner-box">
+
+    <div class="owner-name">
+        Titularidade {{ $tipoTitularidade }}
+    </div>
+
+    @if($ehFamiliar)
+
+        @php
+            $agregado = $titularidadeFamiliar->agregadoFamiliar;
+        @endphp
+
+        <div class="owner-details">
+
+            <div class="owner-detail">
+                <small>Agregado Familiar</small>
+                <strong>{{ $agregado?->nome ?? 'Não informado' }}</strong>
             </div>
 
-            <div class="owner-box">
+            <div class="owner-detail">
+                <small>Responsável</small>
+                <strong>{{ $agregado?->responsavel?->nome_completo ?? 'Não informado' }}</strong>
+            </div>
 
-                <div class="owner-name">
+        </div>
 
-                    {{ $patrimonio->pessoa?->nome_completo ?? 'Não definido' }}
+        <div class="p-3">
+            <small class="text-muted d-block mb-2">
+                Membros activos do agregado
+            </small>
 
+            @forelse($agregado?->membros ?? [] as $membro)
+                <div class="border-top py-2">
+                    {{ $membro->pessoa?->nome_completo ?? 'Membro não identificado' }}
+                </div>
+            @empty
+                <span class="text-muted">Sem membros registados.</span>
+            @endforelse
+        </div>
+
+    @else
+
+        @forelse($titularidadesAtivas as $titularidade)
+
+            <div class="owner-details">
+
+                <div class="owner-detail">
+                    <small>Nome do Titular</small>
+                    <strong>
+                        {{ $titularidade->pessoa?->nome_completo ?? 'Não identificado' }}
+                    </strong>
                 </div>
 
+                <div class="owner-detail">
+                    <small>Percentagem de Titularidade</small>
+                    <strong>
+                        {{ $titularidade->percentagem !== null
+                            ? number_format((float) $titularidade->percentagem, 2, ',', '.') . '%'
+                            : 'Não definida' }}
+                    </strong>
+                </div>
 
-                <div class="owner-details">
-
-                    <div class="owner-detail">
-
-                        <small>
-                            Código do Cidadão
-                        </small>
-
-                        <strong>
-                            {{ $patrimonio->pessoa?->codigo_cidadao ?? '—' }}
-                        </strong>
-
-                    </div>
-
-
-                    <div class="owner-detail">
-
-                        <small>
-                            NIF
-                        </small>
-
-                        <strong>
-                            {{ $patrimonio->pessoa?->nif ?? '—' }}
-                        </strong>
-
-                    </div>
-
-
-                    <div class="owner-detail">
-
-                        <small>
-                            Bilhete de Identidade
-                        </small>
-
-                        <strong>
-                            {{ $patrimonio->pessoa?->bi ?? '—' }}
-                        </strong>
-
-                    </div>
-
+                <div class="owner-detail">
+                    <small>Condição</small>
+                    <strong>
+                        {{ $titularidade->titular_principal ? 'Titular principal' : 'Co-titular' }}
+                    </strong>
                 </div>
 
             </div>
+
+        @empty
+
+            <div class="p-3">
+                Titularidade não registada.
+            </div>
+
+        @endforelse
+
+    @endif
+
+</div>
+
+
+{{-- FORMA DE AQUISICAO --}}
+<div class="section-title">
+    Forma de Aquisição
+</div>
+
+<table class="dados-table">
+    <tr>
+        <td class="label">Forma</td>
+        <td class="value">
+            {{ $patrimonio->forma_aquisicao ?? 'Não registada' }}
+        </td>
+    </tr>
+
+    @if($patrimonio->forma_aquisicao === 'Outro')
+        <tr>
+            <td class="label">Descrição</td>
+            <td class="value">
+                {{ $patrimonio->descricao_aquisicao ?? 'Não informada' }}
+            </td>
+        </tr>
+    @endif
+</table>
 
 
             {{-- QR / DECLARAÇÃO / ASSINATURA --}}

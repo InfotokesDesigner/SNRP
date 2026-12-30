@@ -290,8 +290,15 @@ public function store(Request $request)
     'tipoPatrimonio',
     'pessoa',
     'instituicao',
+
+    'titularidades.pessoa',
+
+    'titularidades.agregadoFamiliar.responsavel',
+    'titularidades.agregadoFamiliar.membros.pessoa',
+
     'transferencias.proprietarioAnterior',
     'transferencias.novoProprietario',
+
     'fotografias',
 ]);
 
@@ -694,12 +701,28 @@ if ($atuaisNormalizados !== $novosNormalizados) {
 /**
  * Consulta pública de um património através do código.
  */
+
+/**
+ * Consulta pública de um património através do código.
+ */
 public function consultaPublica(string $codigo)
 {
     $patrimonio = Patrimonio::with([
         'tipoPatrimonio',
         'instituicao',
         'fotografias',
+
+        'titularidades' => function ($query) {
+            $query->where('ativo', true);
+        },
+
+        'titularidades.pessoa',
+
+        'titularidades.agregadoFamiliar.responsavel',
+        'titularidades.agregadoFamiliar.membros' => function ($query) {
+            $query->where('ativo', true);
+        },
+        'titularidades.agregadoFamiliar.membros.pessoa',
     ])
     ->where('codigo', $codigo)
     ->firstOrFail();
@@ -709,6 +732,7 @@ public function consultaPublica(string $codigo)
         compact('patrimonio')
     );
 }
+
 
     /**
      * Elimina um património.
@@ -759,12 +783,25 @@ public function consulta($codigo)
     );
 }
 
+
 public function certificado(Patrimonio $patrimonio)
 {
     $patrimonio->load([
         'pessoa',
         'tipoPatrimonio',
         'instituicao',
+
+        'titularidades' => function ($query) {
+            $query->where('ativo', true);
+        },
+
+        'titularidades.pessoa',
+
+        'titularidades.agregadoFamiliar.responsavel',
+        'titularidades.agregadoFamiliar.membros' => function ($query) {
+            $query->where('ativo', true);
+        },
+        'titularidades.agregadoFamiliar.membros.pessoa',
     ]);
 
     return view(
@@ -772,4 +809,5 @@ public function certificado(Patrimonio $patrimonio)
         compact('patrimonio')
     );
 }
+
 }
