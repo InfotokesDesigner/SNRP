@@ -226,7 +226,7 @@
 
 
 
-                  @if(false)
+                  @if(true)
 
                 {{-- RELATÓRIOS --}}
 @can('relatorios.visualizar')

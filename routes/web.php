@@ -12,6 +12,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AgregadoFamiliarController;
+use App\Http\Controllers\RelatorioController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -302,6 +303,20 @@ Route::patch(
     'patrimonios/{patrimonio}/fotografias/{fotografia}/principal',
     [FotografiaPatrimonioController::class, 'principal']
 )->name('patrimonios.fotografias.principal');
+
+// Relatórios e Estatísticas
+Route::middleware('permission:relatorios.visualizar')->group(function () {
+    Route::get('/relatorios', [RelatorioController::class, 'index'])
+        ->name('relatorios.index');
+});
+
+Route::middleware('permission:relatorios.exportar')->group(function () {
+    Route::get('/relatorios/pdf', [RelatorioController::class, 'exportarPdf'])
+        ->name('relatorios.pdf');
+
+    Route::get('/relatorios/excel', [RelatorioController::class, 'exportarExcel'])
+        ->name('relatorios.excel');
+});
 
 });
 /*
